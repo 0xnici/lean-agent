@@ -37,4 +37,12 @@ bash "$ROOT/install.sh" "$TMP/pf" --agent muse --approve-overwrite SOUL.md >/dev
 grep -q live-soul "$TMP/pf/SOUL.md" && grep -q live-agents "$TMP/pf/AGENTS.md" && ok "unapproved profile files preserved" || bad "profile preserved"
 bash "$ROOT/install.sh" "$TMP/pf" --agent muse --dry-run >/dev/null 2>"$TMP/dry.err"; grep -q "not approved" "$TMP/dry.err" && ok "dry-run warns profile conflict" || bad "dry-run warning"
 
+
+# symlink on every installer-written file refused
+for f in STATE.md .lean-agent-meta ROUTING.md .agentignore; do
+  rm -rf "$TMP/sl"; mkdir -p "$TMP/sl"; ln -s "$TMP/out-$f" "$TMP/sl/$f"
+  bash "$ROOT/install.sh" "$TMP/sl" --agent muse --profile full >/dev/null 2>&1 && bad "symlink $f" || ok "symlink $f refused"
+  [[ ! -e "$TMP/out-$f" ]] && ok "outside $f untouched" || bad "outside $f touched"
+done
+
 exit $FAIL

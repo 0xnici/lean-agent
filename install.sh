@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.1.4"
+STARTER_VERSION="1.1.5"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"
@@ -365,6 +365,7 @@ if [[ "$NEED_BACKUP" -eq 1 ]]; then
   else
     mkdir -p "${BACKUP_DIR}"
     MANIFEST="${BACKUP_DIR}/SHA256SUMS.txt"
+    guard_no_symlink_escape "$MANIFEST"
     : > "$MANIFEST"
     for rel in "${BACKUP_LIST[@]}"; do
       if [[ -f "${TARGET_DIR}/${rel}" ]]; then
@@ -426,7 +427,8 @@ else
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] Would set STATE.md to 0 bytes"
   else
-    : > "${TARGET_DIR}/STATE.md"
+    guard_no_symlink_escape "${TARGET_DIR}/STATE.md"
+    : > "${TARGET_DIR}/STATE.md.tmp.$$" && mv "${TARGET_DIR}/STATE.md.tmp.$$" "${TARGET_DIR}/STATE.md"
     if [[ "$EXISTING_STATE_NONEMPTY" -eq 1 ]]; then
       echo "[state]  Reset existing STATE.md to 0 bytes (SHA-256 backup saved)."
     fi
@@ -457,7 +459,8 @@ else
   cp "${SCRIPT_DIR}/scripts/health-check.sh" "${TARGET_DIR}/scripts/health-check.sh"
   chmod +x "${TARGET_DIR}/scripts/health-check.sh"
   touch "${TARGET_DIR}/knowledge/history/.gitkeep"
-  cat > "${TARGET_DIR}/.lean-agent-meta" <<META
+  guard_no_symlink_escape "${TARGET_DIR}/.lean-agent-meta"
+  cat > "${TARGET_DIR}/.lean-agent-meta.tmp.$$" <<META
 STARTER_VERSION="${STARTER_VERSION}"
 ADAPTER_NAME="${ADAPTER_NAME}"
 ADAPTER_STATUS="${ADAPTER_STATUS:-experimental}"
@@ -467,6 +470,7 @@ SKILL_DIRS="${SKILL_DIRS}"
 TOKEN_MODULE="${INSTALL_TOKEN}"
 BRIDGE_MODULE="${INSTALL_BRIDGE}"
 META
+  mv "${TARGET_DIR}/.lean-agent-meta.tmp.$$" "${TARGET_DIR}/.lean-agent-meta"
 fi
 
 # 8. Install optional modules ONLY when selected

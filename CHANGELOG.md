@@ -4,6 +4,11 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.1.5] - 2026-12-13
+### Security
+- All installer writes pass symlink guard, including STATE.md and .lean-agent-meta, with atomic tmp rename.
+- Symlink regression tests for every installer-written file.
+
 ## [1.1.4] - 2026-12-13
 ### Security
 - Bridge worker executes via argv array without shell interpretation.
