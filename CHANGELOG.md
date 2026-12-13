@@ -4,6 +4,10 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.1.2] - 2026-12-13
+### Security
+- LA-05 fixed: any single existing profile file blocks overwrite by default, with regression tests for 1, 2, 3, and 4 files.
+
 ## [1.1.1] - 2026-12-13
 ### Security
 - Installer refuses to overwrite a live agent profile by default. Separate directory required, explicit --allow-profile-overwrite only with owner approval.

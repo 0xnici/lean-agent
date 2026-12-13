@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.1.1"
+STARTER_VERSION="1.1.2"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"
@@ -228,8 +228,8 @@ PROFILE_HITS=0
 for pf in SOUL.md AGENTS.md MEMORY.md IDENTITY.md; do
   [[ -s "${CLEAN_TARGET}/${pf}" ]] && PROFILE_HITS=$((PROFILE_HITS+1))
 done
-if [[ "$PROFILE_HITS" -ge 3 && "$ALLOW_PROFILE_OVERWRITE" -eq 0 ]]; then
-  echo "Error: Target looks like a live agent profile (${PROFILE_HITS} core files present)." >&2
+if [[ "$PROFILE_HITS" -ge 1 && "$ALLOW_PROFILE_OVERWRITE" -eq 0 && "$DRY_RUN" -eq 0 ]]; then
+  echo "Error: Target contains existing profile file(s) (${PROFILE_HITS} core file(s) present). Existing profile files are never overwritten by default, even one file." >&2
   echo "Install into a separate directory instead, or pass --allow-profile-overwrite with explicit owner approval. Backup alone does not make overwriting a live profile safe." >&2
   exit 1
 fi

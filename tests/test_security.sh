@@ -14,7 +14,7 @@ mkdir -p "$TMP/t3"; bash "$ROOT/install.sh" "$TMP/t3" --agent muse --dry-run >/d
 [[ -z "$(ls -A "$TMP/t3")" ]] && ok "dry-run modifies nothing" || bad "dry-run modified"
 # rollback integrity
 mkdir -p "$TMP/t4"; echo "original soul" > "$TMP/t4/SOUL.md"
-bash "$ROOT/install.sh" "$TMP/t4" --agent muse >/dev/null 2>&1
+bash "$ROOT/install.sh" "$TMP/t4" --agent muse --allow-profile-overwrite >/dev/null 2>&1
 BK="$(ls -d "$TMP/t4"/archive/pre-100-bootstrap-* | head -1)"
 bash "$ROOT/scripts/rollback.sh" "$TMP/t4" "$BK" >/dev/null 2>&1 && grep -q "original soul" "$TMP/t4/SOUL.md" && ok "rollback restores verified backup" || bad "rollback"
 # invalid token rejected
@@ -22,4 +22,12 @@ bash "$ROOT/token/log-usage.sh" add t fast m -5 0 0 0.01 >/dev/null 2>&1 && bad 
 # audit log redacts secret detail
 bash "$ROOT/scripts/audit-log.sh" "$TMP/audit.log" muse task1 install "api_key=abc"
 grep -q redacted "$TMP/audit.log" && ! grep -q "abc" "$TMP/audit.log" && ok "audit log redacts secrets" || bad "audit redaction"
+
+# profile protection: 1 to 4 existing profile files all refused
+for n in 1 2 3 4; do
+  mkdir -p "$TMP/pg$n"; i=0
+  for f in SOUL.md AGENTS.md MEMORY.md IDENTITY.md; do i=$((i+1)); [ $i -le $n ] && echo live > "$TMP/pg$n/$f"; done
+  bash "$ROOT/install.sh" "$TMP/pg$n" --agent muse >/dev/null 2>&1 && bad "profile $n files" || ok "profile protection refuses $n existing file(s)"
+done
+
 exit $FAIL
