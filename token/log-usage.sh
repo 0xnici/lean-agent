@@ -22,6 +22,18 @@ ensure_header() {
   fi
 }
 
+
+validate_nonneg_int() { [[ "$1" =~ ^[0-9]+$ ]] || { echo "Error: $2 must be a non-negative integer, got '$1'." >&2; exit 1; }; }
+validate_cost() { [[ "$1" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "Error: cost_usd must be a non-negative number, got '$1'." >&2; exit 1; }; }
+append_csv() {
+  local line="$1"
+  if command -v flock >/dev/null 2>&1; then
+    ( flock -x 9; ensure_header; printf '%s\n' "$line" >> "$CSV_FILE" ) 9>"${CSV_FILE}.lock"
+  else
+    ensure_header; printf '%s\n' "$line" >> "$CSV_FILE"
+  fi
+}
+
 find_python() {
   if command -v python3 >/dev/null 2>&1; then
     echo "python3"
@@ -152,7 +164,8 @@ print(f"{model_clean}\t{int(in_tok)}\t{int(cached_tok)}\t{int(out_tok)}\t{int(re
     IFS=$'\t' read -r MODEL IN_TOK CACHED_TOK OUT_TOK REASON_TOK COST_USD <<< "$PARSED"
     TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     ensure_header
-    echo "${TS},${TASK_ID},${MODE},${MODEL},${IN_TOK},${CACHED_TOK},${OUT_TOK},${REASON_TOK},${COST_USD},auto-json,${NOTES}" >> "$CSV_FILE"
+    validate_nonneg_int "$IN_TOK" input_tokens; validate_nonneg_int "$CACHED_TOK" cached_tokens; validate_nonneg_int "$OUT_TOK" output_tokens; validate_nonneg_int "$REASON_TOK" reasoning_tokens; validate_cost "$COST_USD"
+    append_csv "${TS},${TASK_ID},${MODE},${MODEL},${IN_TOK},${CACHED_TOK},${OUT_TOK},${REASON_TOK},${COST_USD},auto-json,${NOTES}"
     echo "[telemetry:auto] Logged ${TASK_ID} (mode=${MODE}, model=${MODEL}, in=${IN_TOK}, cached=${CACHED_TOK}, out=${OUT_TOK}, reasoning=${REASON_TOK}, cost=\$${COST_USD}) -> ${CSV_FILE}"
     ;;
 
@@ -173,7 +186,8 @@ print(f"{model_clean}\t{int(in_tok)}\t{int(cached_tok)}\t{int(out_tok)}\t{int(re
     REASON_TOK="${10:-0}"
     TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     ensure_header
-    echo "${TS},${TASK_ID},${MODE},${MODEL},${IN_TOK},${CACHED_TOK},${OUT_TOK},${REASON_TOK},${COST_USD},manual,${NOTES}" >> "$CSV_FILE"
+    validate_nonneg_int "$IN_TOK" input_tokens; validate_nonneg_int "$CACHED_TOK" cached_tokens; validate_nonneg_int "$OUT_TOK" output_tokens; validate_nonneg_int "$REASON_TOK" reasoning_tokens; validate_cost "$COST_USD"
+    append_csv "${TS},${TASK_ID},${MODE},${MODEL},${IN_TOK},${CACHED_TOK},${OUT_TOK},${REASON_TOK},${COST_USD},manual,${NOTES}"
     echo "[telemetry:manual] Logged ${TASK_ID} (mode=${MODE}, model=${MODEL}, cost=\$${COST_USD}) -> ${CSV_FILE}"
     ;;
 

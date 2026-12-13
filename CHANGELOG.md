@@ -3,6 +3,12 @@
 All notable changes to **Lean Agent** (Starter Kit for agent architecture across all platforms) are documented here.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+
+## [1.0.1] - 2026-12-13
+### Security
+- Installer refuses writes through symlinks inside the target tree and paths escaping the target.
+- Token telemetry validates numeric input and appends under flock to survive concurrent writers.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

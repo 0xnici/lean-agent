@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.0.0"
+STARTER_VERSION="1.0.1"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"
@@ -195,6 +195,27 @@ if [[ -n "$RESOLVED_HOME" && "$RESOLVED_TARGET" == "$RESOLVED_HOME" ]]; then
   fi
 fi
 
+
+# Security Check 3: refuse writes through symlinks inside the target tree
+guard_no_symlink_escape() {
+  local dst="$1" parent resolved_parent
+  if [[ -L "$dst" ]]; then
+    echo "Error: Refusing to write through symlink '${dst}'." >&2; exit 1
+  fi
+  parent="$(dirname "$dst")"
+  while [[ "$parent" != "/" && "$parent" != "." ]]; do
+    if [[ -L "$parent" ]]; then
+      resolved_parent="$(resolve_path "$parent")"
+      case "$resolved_parent" in
+        "$RESOLVED_TARGET"|"$RESOLVED_TARGET"/*) ;;
+        *) echo "Error: Refusing path escaping target via symlink '${parent}' -> '${resolved_parent}'." >&2; exit 1 ;;
+      esac
+      break
+    fi
+    parent="$(dirname "$parent")"
+  done
+}
+
 # Load single selected thin adapter mapping
 # shellcheck source=/dev/null
 source "$ADAPTER_FILE"
@@ -339,6 +360,8 @@ for f in "AGENTS.md" "MEMORY.md" "SOUL.md" "IDENTITY.md" "ROUTING.md" ".agentign
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] Would copy core/${f} -> ${TARGET_DIR}/${f}"
   else
+    guard_no_symlink_escape "${TARGET_DIR}/${f}"
+
     cp "${SCRIPT_DIR}/core/${f}" "${TARGET_DIR}/${f}"
   fi
 done
@@ -346,6 +369,8 @@ done
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "[dry-run] Would copy core/PREFERENCES.md -> ${TARGET_DIR}/${PREF_TARGET_NAME}"
 else
+  guard_no_symlink_escape "${TARGET_DIR}/${PREF_TARGET_NAME}"
+
   cp "${SCRIPT_DIR}/core/PREFERENCES.md" "${TARGET_DIR}/${PREF_TARGET_NAME}"
 fi
 
@@ -354,6 +379,8 @@ if [[ -n "$POINTER_SRC" && -n "$POINTER_DST" ]]; then
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] Would copy thin adapter pointer ${POINTER_SRC} -> ${TARGET_DIR}/${POINTER_DST}"
   else
+    guard_no_symlink_escape "${TARGET_DIR}/${POINTER_DST}"
+
     cp "${SCRIPT_DIR}/${POINTER_SRC}" "${TARGET_DIR}/${POINTER_DST}"
   fi
 fi
@@ -384,6 +411,8 @@ for f in "${DOMAIN_FILES[@]}"; do
     if [[ "$DRY_RUN" -eq 1 ]]; then
       echo "[dry-run] Would copy memory/${f} -> ${TARGET_DIR}/memory/${f}"
     else
+      guard_no_symlink_escape "${TARGET_DIR}/memory/${f}"
+
       cp "${SCRIPT_DIR}/memory/${f}" "${TARGET_DIR}/memory/${f}"
     fi
   fi
@@ -393,6 +422,8 @@ done
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "[dry-run] Would install scripts/health-check.sh and knowledge/history/.gitkeep"
 else
+  guard_no_symlink_escape "${TARGET_DIR}/scripts/health-check.sh"
+
   cp "${SCRIPT_DIR}/scripts/health-check.sh" "${TARGET_DIR}/scripts/health-check.sh"
   chmod +x "${TARGET_DIR}/scripts/health-check.sh"
   touch "${TARGET_DIR}/knowledge/history/.gitkeep"
@@ -414,6 +445,8 @@ if [[ "$INSTALL_TOKEN" -eq 1 ]]; then
     if [[ "$DRY_RUN" -eq 1 ]]; then
       echo "[dry-run] Would copy token/${tf} -> ${TARGET_DIR}/token/${tf}"
     else
+      guard_no_symlink_escape "${TARGET_DIR}/token/${tf}"
+
       cp "${SCRIPT_DIR}/token/${tf}" "${TARGET_DIR}/token/${tf}"
     fi
   done
@@ -427,6 +460,8 @@ if [[ "$INSTALL_BRIDGE" -eq 1 ]]; then
     if [[ "$DRY_RUN" -eq 1 ]]; then
       echo "[dry-run] Would copy bridge/${bf} -> ${TARGET_DIR}/bridge/${bf}"
     else
+      guard_no_symlink_escape "${TARGET_DIR}/bridge/${bf}"
+
       cp "${SCRIPT_DIR}/bridge/${bf}" "${TARGET_DIR}/bridge/${bf}"
     fi
   done
@@ -434,6 +469,8 @@ if [[ "$INSTALL_BRIDGE" -eq 1 ]]; then
     if [[ "$DRY_RUN" -eq 1 ]]; then
       echo "[dry-run] Would copy bridge/examples/${ef} -> ${TARGET_DIR}/bridge/examples/${ef}"
     else
+      guard_no_symlink_escape "${TARGET_DIR}/bridge/examples/${ef}"
+
       cp "${SCRIPT_DIR}/bridge/examples/${ef}" "${TARGET_DIR}/bridge/examples/${ef}"
     fi
   done
@@ -462,7 +499,6 @@ else
   fi
   echo ""
   echo "Next steps:"
-  echo "  1. Edit ${TARGET_DIR}/IDENTITY.md and replace all <PLACEHOLDER> values."
   echo "  2. Run: bash ${TARGET_DIR}/scripts/health-check.sh ${TARGET_DIR}"
   echo "  3. Run all 11 verification checks in guides/TRAP_TESTS.md."
 fi
