@@ -21,7 +21,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   * **Session Hygiene (`guides/SESSION_HYGIENE.md` & `core/ROUTING.md`):** One session per phase or task, mandatory handoff note before `cls` or compaction, never resume a finished session just to rediscover prior context.
   * **Tool & MCP Tax Audit (`scripts/health-check.sh`):** Counts configured MCP servers and loaded tool schemas, flags unused or excessive definitions, and recommends on-demand loading.
   * **README Community Complaint Map:** Maps 8 recurring community failure modes to exact kit mechanisms with verified primary sources and zero invented numbers.
-* **Origin Case Study (`guides/CASE_STUDY.md`):** Honest account of evolving from bloated context and manual copy-paste courier work to routing, bridge, and cold validation, including real bugs and failures.
+* **Origin Case Study (`guides/CASE_STUDY.md`):** Honest account of evolving from bloated context and manual relay work between agents to routing, bridge, and cold validation, including real bugs and failures.
 * **Automatic Token Telemetry (`token/log-usage.sh`):** Parses provider/router JSON responses (OpenAI/OpenRouter, Anthropic, Gemini, generic routers, including cached and reasoning tokens), keeps manual `add` fallback, and produces ISO-`weekly` summaries per model and per mode.
 * **Windows Path (`install.ps1` + README):** Explicit WSL and Git Bash instructions with limitations, plus a thin PowerShell wrapper delegating to `install.sh`.
 * **Real Headless Bridge Runners (`bridge/RUNNERS.md` & `bridge/examples/`):** Isolated headless examples for Hermes, Claude Code, Codex, and generic workers with 200-line capped reads.

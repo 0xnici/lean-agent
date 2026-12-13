@@ -1,4 +1,4 @@
-# Origin Case Study: From Context Bloat & Copy-Paste Courier to Lean Agent
+# Origin Case Study: From Context Bloat & Manual Relay to Lean Agent
 
 This Starter Kit came from fixing a real, messy personal multi-agent workspace that degraded after weeks of daily use. Here is what actually happened, including the failures.
 
@@ -7,14 +7,14 @@ This Starter Kit came from fixing a real, messy personal multi-agent workspace t
 * **Always-on prompt bloat (124 KB):** Core startup files grew past 124 KB as completed tasks and notes kept getting appended. The agent slowed down, burned tokens, and drifted away from earlier instructions.
 * **Skill index overload (2,257 skills):** Installing huge skill packs "just in case" polluted tool routing. Most entries were unused frameworks or static manuals masquerading as active skills.
 * **Single-room DM context bleed:** Mixing quick side questions, creative scripts, engineering work, and high-stakes audits inside one chat thread caused tone and state to leak across domains.
-* **The copy-paste courier trap:** Delegating work to two remote worker agents turned the owner into a manual copy-paste courier between chat apps.
+* **The manual relay trap:** Delegating work to two remote worker agents turned the owner into a manual relay between chat apps.
 
 ## 2. What Changed (and the Numbers)
 
 * **Trimmed always-on core by 87%:** Moved history to `knowledge/history/` and isolated active rules into `memory/*.md` (< 8 KB each). Always-on startup dropped from **124 KB -> 16.2 KB** (the clean Starter Kit begins under **8 KB**, hard-capped at 22 KB).
 * **Trimmed active skills by 90.6%:** Parked unused stacks into `archive/` with a `MANIFEST.md` and shifted static docs to `knowledge/`. Active skills dropped from **2,257 -> 212** with zero assets lost.
 * **Added 1-room prefix routing, Cold Validator & Anti-Sycophancy discipline:** Prefixes (`?`, `dev:`, `edit:`, `work:`, `status`, `cls`, `health`) stopped side questions from corrupting `STATE.md`, while high-stakes reviews switched immediately into skeptical cross-validation.
-* **Replaced manual copy-paste with an async bridge:** Built a strictly additive `dispatch.sh` with per-lane `flock`, hard timeouts, `setsid` process groups, and 200-line capped reads without touching remote configs or gateways.
+* **Replaced manual relay with an async bridge:** Built a strictly additive `dispatch.sh` with per-lane `flock`, hard timeouts, `setsid` process groups, and 200-line capped reads without touching remote configs or gateways.
 
 ## 3. Real Failures & Bugs Caught Along the Way (Honest Log)
 
