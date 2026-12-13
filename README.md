@@ -14,6 +14,11 @@ A Day-1 and migration-safe Starter Kit for **any AI agent** (Muse, Hermes, Claud
 
 **Lean Agent is a lean, cost-saving agent architecture foundation, not a bundle of thousands of skills.** Loading giant skill packs into an always-on index slows tool selection and burns tokens on every turn. Instead, this Starter Kit keeps a tiny single-source core always on (< 22 KB), isolates active working rules in `memory/` (< 8 KB per domain), ignores noisy build/lock/data files via `.agentignore`, and parks large skills, manuals, and history in `knowledge/` to be loaded strictly on demand.
 
+
+## Update v1.1.1: Live Profiles Are Never Overwritten
+
+Lean Agent never overwrites an agent's important files: memory, identity, soul, and working rules stay untouched. The installer refuses a target that looks like a live agent profile and requires a separate directory. Overwriting is possible only with an explicit flag and owner approval. Backup alone does not make overwriting a live profile safe.
+
 Read the honest origin story, including the real bugs and failures that shaped these rules, in [`guides/CASE_STUDY.md`](guides/CASE_STUDY.md).
 
 ## What 100/100 Means Here
