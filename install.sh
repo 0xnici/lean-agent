@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.1.0"
+STARTER_VERSION="1.1.1"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"
@@ -17,6 +17,7 @@ PROFILE="solo"
 WITH_TOKEN=0
 STATE_ACTION="prompt"   # prompt | keep | reset
 ALLOW_HOME=0
+ALLOW_PROFILE_OVERWRITE=0
 FORCE_MEMORY=0
 DRY_RUN=0
 
@@ -37,6 +38,7 @@ Options:
   --keep-state        Preserve existing non-empty STATE.md without prompting
   --reset-state       Truncate existing non-empty STATE.md to 0 bytes (after SHA-256 backup)
   --allow-home        Explicitly allow installing directly into \$HOME
+  --allow-profile-overwrite  Explicitly allow overwriting an existing live agent profile
   --force-memory      Overwrite existing memory/*.md files (backed up first)
   --dry-run           Preview actions without modifying any files
   -v, --version       Print Starter Kit version and exit
@@ -70,6 +72,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --allow-home)
       ALLOW_HOME=1
+      shift
+      ;;
+    --allow-profile-overwrite)
+      ALLOW_PROFILE_OVERWRITE=1
       shift
       ;;
     --force-memory)
@@ -215,6 +221,18 @@ guard_no_symlink_escape() {
     parent="$(dirname "$parent")"
   done
 }
+
+
+# Security Check 4: refuse to overwrite a live agent profile by default
+PROFILE_HITS=0
+for pf in SOUL.md AGENTS.md MEMORY.md IDENTITY.md; do
+  [[ -s "${CLEAN_TARGET}/${pf}" ]] && PROFILE_HITS=$((PROFILE_HITS+1))
+done
+if [[ "$PROFILE_HITS" -ge 3 && "$ALLOW_PROFILE_OVERWRITE" -eq 0 ]]; then
+  echo "Error: Target looks like a live agent profile (${PROFILE_HITS} core files present)." >&2
+  echo "Install into a separate directory instead, or pass --allow-profile-overwrite with explicit owner approval. Backup alone does not make overwriting a live profile safe." >&2
+  exit 1
+fi
 
 # Load single selected thin adapter mapping
 # shellcheck source=/dev/null

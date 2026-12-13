@@ -169,7 +169,7 @@ DRY_OUT="$(bash "$INSTALLER" "$WS_MIG" --agent muse --profile solo --dry-run)"
 echo "$DRY_OUT" | grep -q "Existing STATE.md is non-empty" || fail "dry-run did not warn on non-empty STATE.md"
 [[ "$(cat "${WS_MIG}/AGENTS.md")" == "legacy agents rule" ]] || fail "dry-run modified AGENTS.md"
 
-KEEP_OUT="$(bash "$INSTALLER" "$WS_MIG" --agent muse --profile solo --keep-state)"
+KEEP_OUT="$(bash "$INSTALLER" "$WS_MIG" --agent muse --profile solo --keep-state --allow-profile-overwrite)"
 echo "$KEEP_OUT" | grep -q "Existing STATE.md is non-empty" || fail "keep-state did not warn on non-empty STATE.md"
 [[ "$(cat "${WS_MIG}/STATE.md")" == "active critical task in progress" ]] || fail "--keep-state clobbered STATE.md"
 [[ "$(cat "${WS_MIG}/memory/work.md")" == "keep my custom work memory" ]] || fail "installer clobbered existing memory/work.md"
@@ -177,7 +177,7 @@ SHA_MANIFEST="$(find "${WS_MIG}/archive" -name 'SHA256SUMS.txt' | head -n 1)"
 [[ -f "$SHA_MANIFEST" ]] && grep -q "STATE.md" "$SHA_MANIFEST" || fail "SHA256SUMS.txt missing STATE.md"
 
 sleep 1
-bash "$INSTALLER" "$WS_MIG" --agent muse --profile solo --reset-state >/dev/null
+bash "$INSTALLER" "$WS_MIG" --agent muse --profile solo --reset-state --allow-profile-overwrite >/dev/null
 [[ "$(file_bytes "${WS_MIG}/STATE.md")" -eq 0 ]] || fail "--reset-state did not reset STATE.md to 0 bytes"
 pass "Migration warns on non-empty STATE.md, supports --keep-state/--reset-state, and writes verified SHA256SUMS.txt"
 
