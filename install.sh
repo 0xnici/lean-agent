@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.0.1"
+STARTER_VERSION="1.1.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; FAIL=0
+ok(){ echo "[PASS] $1"; }; bad(){ echo "[FAIL] $1"; FAIL=1; }
+# symlink file overwrite
+mkdir -p "$TMP/t1"; ln -s "$TMP/outside.md" "$TMP/t1/AGENTS.md"
+bash "$ROOT/install.sh" "$TMP/t1" --agent muse >/dev/null 2>&1 && bad "symlink file" || ok "symlink file overwrite refused"
+[[ ! -e "$TMP/outside.md" ]] && ok "outside file untouched" || bad "outside touched"
+# symlink directory escape
+mkdir -p "$TMP/t2" "$TMP/evil"; ln -s "$TMP/evil" "$TMP/t2/memory"
+bash "$ROOT/install.sh" "$TMP/t2" --agent muse >/dev/null 2>&1 && bad "symlink dir" || ok "symlink directory escape refused"
+# dry-run no change
+mkdir -p "$TMP/t3"; bash "$ROOT/install.sh" "$TMP/t3" --agent muse --dry-run >/dev/null 2>&1
+[[ -z "$(ls -A "$TMP/t3")" ]] && ok "dry-run modifies nothing" || bad "dry-run modified"
+# rollback integrity
+mkdir -p "$TMP/t4"; echo "original soul" > "$TMP/t4/SOUL.md"
+bash "$ROOT/install.sh" "$TMP/t4" --agent muse >/dev/null 2>&1
+BK="$(ls -d "$TMP/t4"/archive/pre-100-bootstrap-* | head -1)"
+bash "$ROOT/scripts/rollback.sh" "$TMP/t4" "$BK" >/dev/null 2>&1 && grep -q "original soul" "$TMP/t4/SOUL.md" && ok "rollback restores verified backup" || bad "rollback"
+# invalid token rejected
+bash "$ROOT/token/log-usage.sh" add t fast m -5 0 0 0.01 >/dev/null 2>&1 && bad "negative token" || ok "negative token rejected"
+# audit log redacts secret detail
+bash "$ROOT/scripts/audit-log.sh" "$TMP/audit.log" muse task1 install "api_key=abc"
+grep -q redacted "$TMP/audit.log" && ! grep -q "abc" "$TMP/audit.log" && ok "audit log redacts secrets" || bad "audit redaction"
+exit $FAIL

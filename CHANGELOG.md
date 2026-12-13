@@ -4,6 +4,13 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.1.0] - 2026-12-13
+### Security and reliability
+- Rollback script with hash-verified restore.
+- Audit log with secret redaction and flock append.
+- Security regression tests: symlink file, symlink directory, dry-run purity, rollback, invalid token, audit redaction.
+- Hardening guide: profile preservation, permission control, fail-safe token limits, honest adapter status.
+
 ## [1.0.1] - 2026-12-13
 ### Security
 - Installer refuses writes through symlinks inside the target tree and paths escaping the target.

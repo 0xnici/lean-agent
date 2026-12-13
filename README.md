@@ -2,7 +2,7 @@
 
 **Starter Kit for agent architecture across all platforms**
 
-[![Version](https://img.shields.io/badge/Version-v1.0.1-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Always-On Core](https://img.shields.io/badge/Always--On%20Core-%3C8%20KB%20(Cap%2022%20KB)-blue.svg)](#non-negotiable-invariants)
 [![Profiles](https://img.shields.io/badge/Profiles-solo%20%7C%20multi--agent%20%7C%20full-purple.svg)](#install-profiles)
@@ -176,7 +176,7 @@ wsl bash -lc "cd /mnt/c/path/to/lean-agent && bash tests/test_installer.sh && ./
 
 ## Verification and the 100/100 Target
 
-1. Verify release archive checksum: `sha256sum -c lean-agent-v1.0.1-public.sha256.txt` (or `shasum -a 256 -c lean-agent-v1.0.1-public.sha256.txt` on macOS).
+1. Verify release archive checksum: `sha256sum -c lean-agent-v1.1.0-public.sha256.txt` (or `shasum -a 256 -c lean-agent-v1.1.0-public.sha256.txt` on macOS).
 2. Run `bash tests/test_installer.sh` to verify installer security, 6 isolated adapters, profiles, byte caps, `health-check.sh` (including MCP/tool tax audit), `token/` (including circuit breaker + auto telemetry), and `bridge/`.
 3. Replace `<PLACEHOLDER>` values in `IDENTITY.md` and run `bash scripts/health-check.sh /path/to/workspace`.
 4. Run all **11 live behavioral checks** in `guides/TRAP_TESTS.md`.
@@ -185,8 +185,8 @@ wsl bash -lc "cd /mnt/c/path/to/lean-agent && bash tests/test_installer.sh && ./
 ## Release Tagging
 
 ```bash
-git tag -a v1.0.1 -m "Release v1.0.1: Lean Agent Starter Kit"
-git push origin v1.0.1
+git tag -a v1.1.0 -m "Release v1.1.0: Lean Agent Starter Kit"
+git push origin v1.1.0
 ```
 
 ## Author & License
