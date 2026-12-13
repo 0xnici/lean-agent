@@ -1,0 +1,10 @@
+# .cursorrules - Thin Pointer Adapter (Zero Core Duplication)
+Read and follow the shared Lean Agent core files directly:
+- AGENTS.md
+- MEMORY.md
+- SOUL.md
+- IDENTITY.md
+- PREFERENCES.md
+- ROUTING.md
+- .agentignore
+- STATE.md

@@ -1,0 +1,65 @@
+# Example Model Router Policy & Per-Run Circuit Breaker Defaults
+# Note: Model tiering does NOT apply to fixed-model agents such as Muse.
+# Model choice (cheap vs expensive) always remains in the workspace owner's hands.
+
+prompt_cache:
+  stable_prefix_order:
+    - AGENTS.md
+    - MEMORY.md
+    - SOUL.md
+    - IDENTITY.md
+    - PREFERENCES.md
+  dynamic_tail_order:
+    - ROUTING.md
+    - STATE.md
+    - active_domain_memory
+    - current_turn_inputs
+  avoid_volatile_headers_in_prefix: true
+
+tiers:
+  cheap:
+    use_for:
+      - prefix: "?"
+      - prefix: "fast:"
+      - command: "status"
+      - task: "summarization, formatting, log extraction"
+    load_domain_memory: false
+    max_output_tokens: 500
+    owner_selected_model: "<OWNER_CHEAP_OR_FREE_MODEL>"
+
+  balanced:
+    use_for:
+      - prefix: "dev:"
+      - prefix: "edit:"
+      - task: "routine implementation, refactoring, drafting"
+    load_domain_memory: true
+    max_output_tokens: 2000
+    owner_selected_model: "<OWNER_MID_TIER_MODEL>"
+
+  strong:
+    use_for:
+      - prefix: "work:"
+      - task: "Cold Validator audits, cross-validation, complex debugging"
+    load_domain_memory: true
+    max_output_tokens: 4000
+    owner_selected_model: "<OWNER_STRONG_MODEL>"
+
+per_run_circuit_breaker:
+  max_total_tokens: 100000
+  max_input_tokens: 80000
+  max_output_tokens: 16000
+  max_reasoning_tokens: 20000
+  max_iterations: 12
+  max_recursion_depth: 3
+  max_retries: 3
+  retry_backoff_base_sec: 2
+  on_breach: "hard_stop_and_report_honestly"
+
+output_limits:
+  tool_log_max_lines: 200
+  worker_read_max_lines: 200
+  compact_on_task_close: true
+
+measurement:
+  source_of_truth: "provider_usage_dashboard_and_invoice"
+  reject_unverified_benchmark_claims: true

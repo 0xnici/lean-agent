@@ -1,0 +1,54 @@
+# Lean Agent - Default Context Ignore List
+# Do NOT auto-load or read these files into agent context.
+# Reading any ignored file requires an explicit request from the owner.
+
+# Lockfiles
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lockb
+Cargo.lock
+poetry.lock
+Pipfile.lock
+composer.lock
+Gemfile.lock
+go.sum
+flake.lock
+
+# Dependencies & Build Output
+node_modules/
+dist/
+build/
+out/
+.next/
+.nuxt/
+target/
+coverage/
+__pycache__/
+.venv/
+venv/
+vendor/
+
+# Minified & Bundled Assets
+*.min.js
+*.min.css
+*.bundle.js
+*.chunk.js
+*.map
+
+# Oversized Data, Archives & Binary Dumps (Rule: also skip any file > 100 KB unless explicitly requested)
+*.csv
+*.tsv
+*.parquet
+*.arrow
+*.sql
+*.sqlite
+*.db
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.pdf
+*.bin
+*.wasm

@@ -1,0 +1,27 @@
+# Secrets & local credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
+credentials/
+
+# Runtime logs, telemetry, jobs & backups
+logs/
+*.log
+memory/daily/
+archive/
+backups/
+bridge/jobs/
+token/telemetry.csv
+token/run-state*.json
+*.lock
+*.bak
+*.tmp
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

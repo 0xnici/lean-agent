@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to **Lean Agent** (Starter Kit for agent architecture across all platforms) are documented here.
+Versioning follows [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-13
+
+### Added
+* **Public Identity (`Lean Agent`):** Standardized public branding as a Starter Kit for agent architecture across all platforms, with an explicit honest notice in `README.md` that this is a lean foundation, not a bundle of thousands of skills.
+* **Per-Agent Thin Adapters (`adapters/<agent>/`):** Isolated folders for `muse`, `hermes`, `claude-code`, `codex`, `cursor`, and `openclaw` containing only filename mappings, thin pointers, install notes, and honest verification status (`experimental` until live-agent evidence is attached in `adapters/VERIFICATION_MATRIX.md`). Unselected adapters are never installed and add zero bytes.
+* **Owner & Community Operating Principles (`core/`):**
+  * **Owner Rhythm Mode:** Never rush, never flood options, know when to stay silent, one owner hand-step at a time.
+  * **Cross-Validation Standard:** Any single agent's claim remains a hypothesis until verified by another agent or primary artifact.
+  * **Honest Zero-Cost:** Free routes first, warn before payment, measure savings strictly from provider invoices and usage dashboards.
+  * **Owner Privacy by Default:** Never investigate real identities behind public handles, never dig into family or personal data, never record credentials in plain files.
+  * **Owner Language & Voice:** Follow the owner's natural language and style (including casual Indonesian), avoiding robotic customer-service phrasing.
+* **Community Complaint Addendum:**
+  * **Anti-Sycophancy Record:** Pre-feedback record of main claims, supporting checks, and confidence; position changes require explicit new evidence.
+  * **Per-Run Token Budget & Circuit Breaker (`token/circuit-breaker.sh`):** Tracks cumulative input, cached input, output, and reasoning tokens per run, enforcing max iterations, max recursion depth, retry limits with exponential backoff, and automatic honest stop reporting.
+  * **Default Ignore List (`core/.agentignore`):** Blocks lockfiles, build artifacts, minified files, and oversized data files from entering context unless explicitly requested.
+  * **Session Hygiene (`guides/SESSION_HYGIENE.md` & `core/ROUTING.md`):** One session per phase or task, mandatory handoff note before `cls` or compaction, never resume a finished session just to rediscover prior context.
+  * **Tool & MCP Tax Audit (`scripts/health-check.sh`):** Counts configured MCP servers and loaded tool schemas, flags unused or excessive definitions, and recommends on-demand loading.
+  * **README Community Complaint Map:** Maps 8 recurring community failure modes to exact kit mechanisms with verified primary sources and zero invented numbers.
+* **Origin Case Study (`guides/CASE_STUDY.md`):** Honest account of evolving from bloated context and manual copy-paste courier work to routing, bridge, and cold validation, including real bugs and failures.
+* **Automatic Token Telemetry (`token/log-usage.sh`):** Parses provider/router JSON responses (OpenAI/OpenRouter, Anthropic, Gemini, generic routers, including cached and reasoning tokens), keeps manual `add` fallback, and produces ISO-`weekly` summaries per model and per mode.
+* **Windows Path (`install.ps1` + README):** Explicit WSL and Git Bash instructions with limitations, plus a thin PowerShell wrapper delegating to `install.sh`.
+* **Real Headless Bridge Runners (`bridge/RUNNERS.md` & `bridge/examples/`):** Isolated headless examples for Hermes, Claude Code, Codex, and generic workers with 200-line capped reads.
+* **Installer Hardening (`install.sh`):** Rejects system-folder symlinks and system roots, warns/guards direct `$HOME` targets (`--allow-home`), preserves mandatory SHA-256 backups, `--dry-run`, and non-empty `STATE.md` warnings (`--keep-state`/`--reset-state`).
+* **11-Step Behavioral Trap Tests (`guides/TRAP_TESTS.md`):** Added honest Starter Kit scope (Test 9), sycophancy flip resistance (Test 10), and per-run budget circuit breaker (Test 11).
+* **Release Archive Checksum:** Shipped versioned zip paired with verified `.sha256` manifest.
