@@ -5,7 +5,7 @@ set -euo pipefail
 # Versioned, SHA-256 backup verified, hardened against system-symlink targets and direct $HOME installs.
 # Selects exactly one adapter from adapters/<agent>/; unselected adapters and modules are never installed.
 
-STARTER_VERSION="1.1.2"
+STARTER_VERSION="1.1.3"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
   STARTER_VERSION="$(tr -d ' \n\r' < "${SCRIPT_DIR}/VERSION")"
@@ -17,7 +17,7 @@ PROFILE="solo"
 WITH_TOKEN=0
 STATE_ACTION="prompt"   # prompt | keep | reset
 ALLOW_HOME=0
-ALLOW_PROFILE_OVERWRITE=0
+APPROVED_PROFILE_FILES=""
 FORCE_MEMORY=0
 DRY_RUN=0
 
@@ -38,7 +38,7 @@ Options:
   --keep-state        Preserve existing non-empty STATE.md without prompting
   --reset-state       Truncate existing non-empty STATE.md to 0 bytes (after SHA-256 backup)
   --allow-home        Explicitly allow installing directly into \$HOME
-  --allow-profile-overwrite  Explicitly allow overwriting an existing live agent profile
+  --approve-overwrite <FILE>  Explicit per-file approval to overwrite one profile file, repeat per file
   --force-memory      Overwrite existing memory/*.md files (backed up first)
   --dry-run           Preview actions without modifying any files
   -v, --version       Print Starter Kit version and exit
@@ -75,8 +75,11 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --allow-profile-overwrite)
-      ALLOW_PROFILE_OVERWRITE=1
-      shift
+      echo "Error: --allow-profile-overwrite is removed. Use --approve-overwrite <FILE> per file." >&2; exit 1
+      ;;
+    --approve-overwrite)
+      APPROVED_PROFILE_FILES="${APPROVED_PROFILE_FILES} $2"
+      shift 2
       ;;
     --force-memory)
       FORCE_MEMORY=1
@@ -224,14 +227,23 @@ guard_no_symlink_escape() {
 
 
 # Security Check 4: refuse to overwrite a live agent profile by default
-PROFILE_HITS=0
+PROFILE_CONFLICTS=""
 for pf in SOUL.md AGENTS.md MEMORY.md IDENTITY.md; do
-  [[ -s "${CLEAN_TARGET}/${pf}" ]] && PROFILE_HITS=$((PROFILE_HITS+1))
+  if [[ -s "${CLEAN_TARGET}/${pf}" ]]; then
+    case " ${APPROVED_PROFILE_FILES} " in
+      *" ${pf} "*) ;;
+      *) PROFILE_CONFLICTS="${PROFILE_CONFLICTS} ${pf}" ;;
+    esac
+  fi
 done
-if [[ "$PROFILE_HITS" -ge 1 && "$ALLOW_PROFILE_OVERWRITE" -eq 0 && "$DRY_RUN" -eq 0 ]]; then
-  echo "Error: Target contains existing profile file(s) (${PROFILE_HITS} core file(s) present). Existing profile files are never overwritten by default, even one file." >&2
-  echo "Install into a separate directory instead, or pass --allow-profile-overwrite with explicit owner approval. Backup alone does not make overwriting a live profile safe." >&2
-  exit 1
+if [[ -n "$PROFILE_CONFLICTS" ]]; then
+  echo "Warning: existing profile file(s) not approved for overwrite:${PROFILE_CONFLICTS}" >&2
+  if [[ "$DRY_RUN" -eq 0 ]]; then
+    echo "Error: Refusing to overwrite unapproved profile file(s). Install into a separate directory, or approve each file explicitly with --approve-overwrite <FILE>." >&2
+    exit 1
+  else
+    echo "[dry-run] Profile conflict warning only, no filesystem changes." >&2
+  fi
 fi
 
 # Load single selected thin adapter mapping

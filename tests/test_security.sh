@@ -14,7 +14,7 @@ mkdir -p "$TMP/t3"; bash "$ROOT/install.sh" "$TMP/t3" --agent muse --dry-run >/d
 [[ -z "$(ls -A "$TMP/t3")" ]] && ok "dry-run modifies nothing" || bad "dry-run modified"
 # rollback integrity
 mkdir -p "$TMP/t4"; echo "original soul" > "$TMP/t4/SOUL.md"
-bash "$ROOT/install.sh" "$TMP/t4" --agent muse --allow-profile-overwrite >/dev/null 2>&1
+bash "$ROOT/install.sh" "$TMP/t4" --agent muse --approve-overwrite SOUL.md >/dev/null 2>&1
 BK="$(ls -d "$TMP/t4"/archive/pre-100-bootstrap-* | head -1)"
 bash "$ROOT/scripts/rollback.sh" "$TMP/t4" "$BK" >/dev/null 2>&1 && grep -q "original soul" "$TMP/t4/SOUL.md" && ok "rollback restores verified backup" || bad "rollback"
 # invalid token rejected
@@ -29,5 +29,12 @@ for n in 1 2 3 4; do
   for f in SOUL.md AGENTS.md MEMORY.md IDENTITY.md; do i=$((i+1)); [ $i -le $n ] && echo live > "$TMP/pg$n/$f"; done
   bash "$ROOT/install.sh" "$TMP/pg$n" --agent muse >/dev/null 2>&1 && bad "profile $n files" || ok "profile protection refuses $n existing file(s)"
 done
+
+
+# per-file approval does not authorize other files
+mkdir -p "$TMP/pf"; echo live-soul > "$TMP/pf/SOUL.md"; echo live-agents > "$TMP/pf/AGENTS.md"
+bash "$ROOT/install.sh" "$TMP/pf" --agent muse --approve-overwrite SOUL.md >/dev/null 2>&1 && bad "per-file approval leaked" || ok "per-file approval does not authorize other files"
+grep -q live-soul "$TMP/pf/SOUL.md" && grep -q live-agents "$TMP/pf/AGENTS.md" && ok "unapproved profile files preserved" || bad "profile preserved"
+bash "$ROOT/install.sh" "$TMP/pf" --agent muse --dry-run >/dev/null 2>"$TMP/dry.err"; grep -q "not approved" "$TMP/dry.err" && ok "dry-run warns profile conflict" || bad "dry-run warning"
 
 exit $FAIL
