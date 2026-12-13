@@ -133,12 +133,14 @@ case "$cmd" in
       fi
 
       PGID="$(ps -o pgid= -p $$ | tr -d " ")"
+      PROC_START="$(ps -o lstart= -p $$ | sed "s/^ *//")"
       START_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-      cat > "${JOB_DIR}/status.json" <<JSON
-{"ticket_id":"${TICKET_ID}","lane":"${LANE}","status":"RUNNING","exit_code":null,"pgid":${PGID},"pid":$$,"start_ts":"${START_TS}","end_ts":null}
+      cat > "${JOB_DIR}/status.json.tmp" <<JSON
+{"ticket_id":"${TICKET_ID}","lane":"${LANE}","status":"RUNNING","exit_code":null,"pgid":${PGID},"pid":$$,"proc_start":"${PROC_START}","start_ts":"${START_TS}","end_ts":null}
 JSON
-
-      timeout --foreground "$TIMEOUT_SEC" bash -c "$WORKER_CMD \"\$1\"" _ "${JOB_DIR}/prompt.txt" \
+      mv "${JOB_DIR}/status.json.tmp" "${JOB_DIR}/status.json"
+      read -r -a WORKER_ARGV <<< "$WORKER_CMD"
+      timeout --foreground "$TIMEOUT_SEC" "${WORKER_ARGV[@]}" "${JOB_DIR}/prompt.txt" \
         9>&- < /dev/null > "${JOB_DIR}/result.md" 2> "${JOB_DIR}/run.log"
       RC=$?
 
@@ -150,9 +152,10 @@ JSON
         FINAL_STATUS="FAILED"
       fi
 
-      cat > "${JOB_DIR}/status.json" <<JSON
-{"ticket_id":"${TICKET_ID}","lane":"${LANE}","status":"${FINAL_STATUS}","exit_code":${RC},"pgid":${PGID},"pid":$$,"start_ts":"${START_TS}","end_ts":"${END_TS}"}
+      cat > "${JOB_DIR}/status.json.tmp" <<JSON
+{"ticket_id":"${TICKET_ID}","lane":"${LANE}","status":"${FINAL_STATUS}","exit_code":${RC},"pgid":${PGID},"pid":$$,"proc_start":"${PROC_START}","start_ts":"${START_TS}","end_ts":"${END_TS}"}
 JSON
+      mv "${JOB_DIR}/status.json.tmp" "${JOB_DIR}/status.json"
     ' _ "$LOCK_FILE" "$JOB_DIR" "$TIMEOUT_SEC" "$WORKER_CMD" "$LANE" "$TICKET_ID" \
       </dev/null >/dev/null 2>&1 &
 
@@ -266,6 +269,21 @@ JSON
     fi
     PGID="$(grep -oE '"pgid":[0-9]+' "$SJSON" | head -n 1 | cut -d':' -f2 || true)"
     PID="$(grep -oE '"pid":[0-9]+' "$SJSON" | head -n 1 | cut -d':' -f2 || true)"
+    RECORDED_START="$(sed -n 's/.*"proc_start":"\([^"]*\)".*/\1/p' "$SJSON" | head -n 1)"
+    # Verify process identity before kill: PID must exist, belong to recorded PGID,
+    # and start time must match the record, guarding against PID reuse.
+    if [[ -n "$PID" && "$PID" -gt 1 ]] && kill -0 "$PID" 2>/dev/null; then
+      LIVE_PGID="$(ps -o pgid= -p "$PID" 2>/dev/null | tr -d ' ')"
+      LIVE_START="$(ps -o lstart= -p "$PID" 2>/dev/null | sed 's/^ *//')"
+      if [[ -n "$PGID" && "$LIVE_PGID" != "$PGID" ]]; then
+        echo "Error: PID ${PID} PGID mismatch (recorded ${PGID}, live ${LIVE_PGID}). Refusing kill." >&2; exit 1
+      fi
+      if [[ -n "$RECORDED_START" && "$LIVE_START" != "$RECORDED_START" ]]; then
+        echo "Error: PID ${PID} start time mismatch, possible PID reuse. Refusing kill." >&2; exit 1
+      fi
+    else
+      PGID=""; PID=""
+    fi
     if [[ -n "$PGID" && "$PGID" -gt 1 ]]; then
       kill -TERM -- "-${PGID}" 2>/dev/null || true
     fi
@@ -280,9 +298,10 @@ JSON
       kill -KILL "$PID" 2>/dev/null || true
     fi
     END_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    cat > "$SJSON" <<JSON
+    cat > "${SJSON}.tmp" <<JSON
 {"ticket_id":"${TID}","lane":"${LANE}","status":"STOPPED","exit_code":143,"pgid":${PGID:-0},"pid":${PID:-0},"start_ts":null,"end_ts":"${END_TS}"}
 JSON
+    mv "${SJSON}.tmp" "$SJSON"
     echo "[stopped] lane=${LANE} ticket=${TID} pgid=${PGID:-unknown}"
     ;;
 

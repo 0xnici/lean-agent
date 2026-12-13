@@ -4,6 +4,12 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.1.4] - 2026-12-13
+### Security
+- Bridge worker executes via argv array without shell interpretation.
+- Stop verifies PID, PGID, and process start time before kill, guarding PID reuse.
+- Atomic status writes via tmp file and rename.
+
 ## [1.1.3] - 2026-12-13
 ### Security
 - Global profile overwrite flag removed. Explicit per-file --approve-overwrite required, unapproved files preserved, dry-run warns without changes.
