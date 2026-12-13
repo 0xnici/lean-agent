@@ -17,7 +17,7 @@ A Day-1 and migration-safe Starter Kit for **any AI agent** (Muse, Hermes, Claud
 
 ## Update v1.1.3: Live Profiles Are Never Overwritten
 
-Lean Agent never overwrites an agent's important files: memory, identity, soul, and working rules stay untouched. The installer refuses a target that looks like a live agent profile and requires a separate directory. Overwriting is possible only with an explicit flag and owner approval. Backup alone does not make overwriting a live profile safe.
+Lean Agent never overwrites an agent's important files: memory, identity, soul, and working rules stay untouched. The installer refuses a target that looks like a live agent profile and requires a separate directory. Overwriting is possible only with explicit per-file approval using --approve-overwrite <FILE> and owner approval. Backup alone does not make overwriting a live profile safe.
 
 Read the honest origin story, including the real bugs and failures that shaped these rules, in [`guides/CASE_STUDY.md`](guides/CASE_STUDY.md).
 
