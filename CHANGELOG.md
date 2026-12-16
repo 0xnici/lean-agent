@@ -4,6 +4,26 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.1.6] - 2026-12-16
+### Fixed
+- compress-output rescues error lines before truncation (grep first), so a
+  mid-output ERROR at line 2501 of 5000 survives the 200-line cap. Structured
+  envelope with status, exit code, raw pointer, truncated flag, and --json.
+### Added
+- health-check --json with stable schema, exit codes 0/2/1, and an
+  enforcement field labeling .agentignore and router-policy advisory,
+  installer guards enforced.
+- --agent auto adapter detection: prints markers, asks for confirmation,
+  noninteractive runs fail instead of choosing silently (--yes-detected to
+  confirm explicitly).
+- Measurement contract (KB = 1,024 bytes, exact file bytes), zero-cost
+  definition, threat model summary, OpenClaw mapping, five-status evidence
+  matrix, fail-closed routing, status isolation.
+- CI workflow running installer, security, and v1.1.6 regression tests plus
+  shellcheck.
+### Held
+- Skills.sh publisher, Windows bridge, plugin discovery, memory sync.
+
 ## [1.1.5] - 2026-12-13
 ### Security
 - All installer writes pass symlink guard, including STATE.md and .lean-agent-meta, with atomic tmp rename.

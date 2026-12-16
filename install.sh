@@ -13,6 +13,8 @@ fi
 
 TARGET_DIR=""
 AGENT="codex"
+AGENT_EXPLICIT=0
+YES_DETECTED=0
 PROFILE="solo"
 WITH_TOKEN=0
 STATE_ACTION="prompt"   # prompt | keep | reset
@@ -29,7 +31,12 @@ Usage: ./install.sh <target_workspace_dir> [options]
 
 Options:
   --agent <name>      Target agent adapter (default: codex):
-                      muse | hermes | claude-code | codex | cursor | openclaw
+                      muse | hermes | claude-code | codex | cursor | openclaw | auto
+                      auto probes target markers, prints the result, and asks
+                      for confirmation; it never chooses silently. In a
+                      noninteractive shell auto fails unless --yes-detected
+                      is passed after reviewing the printed detection.
+  --yes-detected      Confirm the single adapter found by --agent auto
   --profile <name>    Install profile (default: solo):
                       solo        - core + .agentignore + 1 adapter + memory + health-check
                       multi-agent - solo + bridge/ (no token/)
@@ -50,7 +57,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --agent)
       [[ $# -ge 2 ]] || { echo "Error: --agent requires a value." >&2; exit 1; }
-      AGENT="$2"
+      AGENT="$2"; AGENT_EXPLICIT=1
       shift 2
       ;;
     --profile)
@@ -58,6 +65,8 @@ while [[ $# -gt 0 ]]; do
       PROFILE="$2"
       shift 2
       ;;
+    --yes-detected)
+      YES_DETECTED=1; shift ;;
     --with-token)
       WITH_TOKEN=1
       shift
@@ -119,6 +128,35 @@ if [[ -z "$TARGET_DIR" ]]; then
   echo "Error: Please specify a target workspace directory." >&2
   usage
   exit 1
+fi
+
+if [[ "$AGENT" == "auto" ]]; then
+  DETECTED=""
+  [[ -e "${TARGET_DIR}/PROACTIVE_PREFERENCES.md" ]] && DETECTED="${DETECTED} muse"
+  [[ -e "${TARGET_DIR}/.hermes" ]] && DETECTED="${DETECTED} hermes"
+  [[ -e "${TARGET_DIR}/.claude" || -e "${TARGET_DIR}/CLAUDE.md" ]] && DETECTED="${DETECTED} claude-code"
+  [[ -e "${TARGET_DIR}/.codex" ]] && DETECTED="${DETECTED} codex"
+  [[ -e "${TARGET_DIR}/.cursor" || -e "${TARGET_DIR}/.cursorrules" ]] && DETECTED="${DETECTED} cursor"
+  [[ -e "${TARGET_DIR}/.openclaw" || -e "${TARGET_DIR}/openclaw.json" ]] && DETECTED="${DETECTED} openclaw"
+  DETECTED="$(echo "$DETECTED" | tr -s ' ' | sed 's/^ //;s/ $//')"
+  echo "[detect] Adapter markers in '${TARGET_DIR}': ${DETECTED:-none}"
+  COUNT="$(echo "$DETECTED" | wc -w | tr -d ' ')"
+  if [[ -z "$DETECTED" || "$COUNT" -ne 1 ]]; then
+    echo "Error: auto-detect needs exactly one adapter; found '${DETECTED:-none}'. Re-run with explicit --agent <name>." >&2
+    exit 1
+  fi
+  if [[ "$YES_DETECTED" -eq 1 ]]; then
+    echo "[detect] Confirmed by --yes-detected: ${DETECTED}"
+  elif [[ -t 0 ]]; then
+    read -r -p "Use detected adapter '${DETECTED}'? [y/N]: " REPLY_DETECT
+    if ! [[ "${REPLY_DETECT:-N}" =~ ^[Yy]$ ]]; then
+      echo "Aborted. Re-run with explicit --agent <name>." >&2; exit 1
+    fi
+  else
+    echo "Error: noninteractive auto-detect refuses to choose silently. Re-run with --agent ${DETECTED} or --agent auto --yes-detected." >&2
+    exit 1
+  fi
+  AGENT="$DETECTED"
 fi
 
 ADAPTER_FILE="${SCRIPT_DIR}/adapters/${AGENT}/adapter.env"

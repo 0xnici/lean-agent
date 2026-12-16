@@ -25,6 +25,21 @@ Use explicit prefixes so one chat thread or workspace handles multiple domains w
   6. **Tool & MCP tax audit:** Count configured MCP servers and loaded tool schemas, flag unused/excessive entries, and recommend on-demand loading.
   7. **Ignore list check:** Verify `.agentignore` is present.
 
+## Status Isolation
+* `status` reads `STATE.md` only. Never leak unrelated memory items, other
+  domains, daily logs, or profile facts into a status answer, even when they
+  are already in context. Four lines maximum: Mode, Progress, Related files,
+  Next step.
+
+## Fail-Closed Routing
+* Unknown prefix, missing domain memory, ambiguous mode, or a skill that
+  cannot be found: stop and report the exact problem. Never fall back to a
+  different mode, memory file, or skill silently.
+* A routing cycle or a skill asking for capability outside its mode is a
+  hard error, not a reason to widen permissions.
+* Noninteractive runs with an ambiguous choice fail with a clear message
+  instead of guessing.
+
 ## Default Fallback
 * If a message without a prefix clearly continues the active task in `STATE.md`, stay in that mode.
 * If it is a short standalone question, treat it as `?` (`[FAST]`) with zero domain memory load and zero changes to `STATE.md`.

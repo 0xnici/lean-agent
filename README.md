@@ -2,7 +2,7 @@
 
 **Starter Kit for agent architecture across all platforms**
 
-[![Version](https://img.shields.io/badge/Version-v1.1.5-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.6-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Always-On Core](https://img.shields.io/badge/Always--On%20Core-%3C8%20KB%20(Cap%2022%20KB)-blue.svg)](#non-negotiable-invariants)
 [![Profiles](https://img.shields.io/badge/Profiles-solo%20%7C%20multi--agent%20%7C%20full-purple.svg)](#install-profiles)
@@ -14,6 +14,23 @@ A Day-1 and migration-safe Starter Kit for **any AI agent** (Muse, Hermes, Claud
 
 **Lean Agent is a lean, cost-saving agent architecture foundation, not a bundle of thousands of skills.** Loading giant skill packs into an always-on index slows tool selection and burns tokens on every turn. Instead, this Starter Kit keeps a tiny single-source core always on (< 22 KB), isolates active working rules in `memory/` (< 8 KB per domain), ignores noisy build/lock/data files via `.agentignore`, and parks large skills, manuals, and history in `knowledge/` to be loaded strictly on demand.
 
+
+## Update v1.1.6: Errors Survive Truncation, Claims Get Measured
+
+`token/compress-output.sh` now rescues error lines before truncation and
+prints a structured envelope (status, exit code, raw pointer, truncated
+flag), with a `--json` mode. `scripts/health-check.sh --json` emits a stable
+schema with exit codes 0 healthy, 2 warnings, 1 failures, and labels
+`.agentignore` and router-policy as advisory, installer guards as enforced.
+`--agent auto` probes adapter markers, prints the result, and asks for
+confirmation; noninteractive runs refuse to choose silently. Size claims
+now carry their measurement contract (KB = 1,024 bytes, exact file bytes)
+and zero-cost means the core kit needs no paid service or external API.
+Routing is fail-closed and `status` is isolated to `STATE.md` only.
+Evidence statuses are five and never blurred: direct-evidence,
+reproducible, manual-compatible, experimental, unverified. Muse and
+Hermes carry direct evidence for the architecture; OpenClaw, Codex, and
+Cursor stay experimental. No formal Verified claim.
 
 ## Update v1.1.5: Live Profiles Are Never Overwritten
 
@@ -94,16 +111,16 @@ Each common production failure reported across the agent community maps directly
 * **Three Red Lines:** No unauthorized external submissions, no financial/wallet actions, and no system/config edits without explicit target and parameters.
 * **Anti-Sycophancy Record, Cold Validator & Cross-Validation:** Pre-feedback claim record for high-stakes verdicts; single-agent claims remain hypotheses until cross-checked.
 * **Owner Rhythm Mode:** Never rush, never flood with options, know when to stay silent, one owner hand-step at a time.
-* **Honest Zero-Cost & Owner Model Control:** Free routes first; warn before any paid spend; cheap vs expensive model choice stays with the owner; measure savings strictly from provider invoices.
+* **Honest Zero-Cost & Owner Model Control:** Zero-cost means the core kit needs no paid service or external API; your runtime may still cost money. Free routes first; warn before any paid spend; cheap vs expensive model choice stays with the owner; measure savings strictly from provider invoices.
 * **Owner Privacy by Default:** Never investigate public identities behind handles, never dig into family or personal data, never store credentials in plain files.
 * **Owner Language & Voice:** Follow the owner's natural language and tone (including casual Indonesian), without robotic customer-service phrasing.
 
 ## Per-Agent Thin Adapters (`adapters/<agent>/`)
 
-The installer selects **exactly one** adapter. Unselected adapters are never copied and add zero bytes. Adapters contain only filename mapping, thin pointers, install notes, and status (zero core duplication). Every adapter stays marked **`experimental`** until a live install on the real agent is logged with evidence in `adapters/VERIFICATION_MATRIX.md`:
+The installer selects **exactly one** adapter. Unselected adapters are never copied and add zero bytes. Adapters contain only filename mapping, thin pointers, install notes, and status (zero core duplication). Evidence statuses are five and never blurred (`direct-evidence`, `reproducible`, `manual-compatible`, `experimental`, `unverified`). Muse and Hermes carry direct evidence for the architecture in daily use; the rest stay **`experimental`** until a live install is logged in `adapters/VERIFICATION_MATRIX.md`:
 
-* **Muse (`adapters/muse/`):** Status: `experimental`. Maps `PREFERENCES.md` -> `PROACTIVE_PREFERENCES.md`. Note: Muse uses a fixed model, so `token/` model-tiering does not apply there.
-* **Hermes (`adapters/hermes/`):** Status: `experimental`. Strictly additive (`HERMES_POINTER.md`); never touches existing profile configs or gateways.
+* **Muse (`adapters/muse/`):** Status: `direct-evidence` (architecture in daily use; packaged clean-install log pending). Maps `PREFERENCES.md` -> `PROACTIVE_PREFERENCES.md`. Note: Muse uses a fixed model, so `token/` model-tiering does not apply there.
+* **Hermes (`adapters/hermes/`):** Status: `direct-evidence` (Hermes bb lane in daily use; packaged clean-install log pending). Strictly additive (`HERMES_POINTER.md`); never touches existing profile configs or gateways.
 * **Claude Code (`adapters/claude-code/`):** Status: `experimental`. Thin `CLAUDE.md` pointer using `@` imports to `core/`.
 * **Codex (`adapters/codex/`):** Status: `experimental`. Native root `AGENTS.md` layout.
 * **Cursor (`adapters/cursor/`):** Status: `experimental`. Thin `.cursorrules` pointer to `core/`.
@@ -181,7 +198,7 @@ wsl bash -lc "cd /mnt/c/path/to/lean-agent && bash tests/test_installer.sh && ./
 
 ## Verification and the 100/100 Target
 
-1. Verify release archive checksum: `sha256sum -c lean-agent-v1.1.5-public.sha256.txt` (or `shasum -a 256 -c lean-agent-v1.1.5-public.sha256.txt` on macOS).
+1. Verify release archive checksum: `sha256sum -c lean-agent-v1.1.6-public.sha256.txt` (or `shasum -a 256 -c lean-agent-v1.1.6-public.sha256.txt` on macOS).
 2. Run `bash tests/test_installer.sh` to verify installer security, 6 isolated adapters, profiles, byte caps, `health-check.sh` (including MCP/tool tax audit), `token/` (including circuit breaker + auto telemetry), and `bridge/`.
 3. Replace `<PLACEHOLDER>` values in `IDENTITY.md` and run `bash scripts/health-check.sh /path/to/workspace`.
 4. Run all **11 live behavioral checks** in `guides/TRAP_TESTS.md`.
@@ -190,8 +207,8 @@ wsl bash -lc "cd /mnt/c/path/to/lean-agent && bash tests/test_installer.sh && ./
 ## Release Tagging
 
 ```bash
-git tag -a v1.1.5 -m "Release v1.1.5: Lean Agent Starter Kit"
-git push origin v1.1.5
+git tag -a v1.1.6 -m "Release v1.1.6: Lean Agent Starter Kit"
+git push origin v1.1.6
 ```
 
 ## Author & License
