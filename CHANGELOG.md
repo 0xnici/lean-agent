@@ -19,8 +19,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Measurement contract (KB = 1,024 bytes, exact file bytes), zero-cost
   definition, threat model summary, OpenClaw mapping, five-status evidence
   matrix, fail-closed routing, status isolation.
-- CI workflow running installer, security, and v1.1.6 regression tests plus
-  shellcheck.
+- v1.1.6 regression tests. CI workflow file is prepared but not yet pushed:
+  the GitHub token used here lacks the workflow scope.
 ### Held
 - Skills.sh publisher, Windows bridge, plugin discovery, memory sync.
 
