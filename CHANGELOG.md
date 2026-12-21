@@ -4,6 +4,41 @@ All notable changes to **Lean Agent** (Starter Kit for agent architecture across
 Versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [1.2.0] - 2026-12-19
+### Changed
+- Lean redefined as lean routing, never a dieted charter or skill.
+  `core/SOUL.md`, `core/AGENTS.md`, and `core/IDENTITY.md` rewritten
+  full and living (values as behavior, voice examples, craft pride,
+  master router contract, skill meat standard, overwrite policy).
+  Always-on core about 16 KB, still under the 22 KB cap.
+- `guides/SKILL_HYGIENE.md` rewritten as the full-craft skill standard.
+  The "keep each active skill thin (1 to 4 KB)" rule is deleted.
+  Progressive disclosure replaces dieting: small trigger index, full
+  body on demand, references when called.
+### Added
+- `guides/MASTER_ROUTER.md`: one profile one jobdesk, foundation plus
+  specialization together, load order, router loop, install policy.
+- `guides/VISUAL_REFERENCE.md`: real visual reference before building,
+  owner approval gate, colored boxes score zero, style menus.
+- `guides/RUBRIC_AND_EVAL.md`: versioned rubric, result/process/
+  evidence scored separately, six eval lanes, candidate discipline.
+- Installer copies the four craft guides into
+  `knowledge/lean-agent/` on demand, never always-on.
+- Trap tests 12 to 16: visual reference, empty skill, overwrite
+  decision, master routing, rubric honesty.
+- `tests/test_v120.sh` regression suite.
+- Five Astra revisions as enforced tooling: runtime load-budget trace
+  (`scripts/load-trace.sh`, over-budget exit 2), real-asset visual
+  reference check (`scripts/visual-reference-check.sh`), specialist
+  skill inside-audit (`scripts/skill-audit.sh`), transactional installer
+  (`--diff` dry-run, pre-write snapshot, automatic rollback on failure,
+  verified backup, commit manifest, failure-injection test on a copy of
+  a living profile), and RESULT / PROCESS / EVIDENCE verdicts reported
+  separately by installer and health-check (text and JSON).
+### Held
+- Publishing this release waits for explicit owner approval.
+- Skills.sh publisher, Windows bridge, plugin discovery, memory sync.
+
 ## [1.1.6] - 2026-12-16
 ### Fixed
 - compress-output rescues error lines before truncation (grep first), so a

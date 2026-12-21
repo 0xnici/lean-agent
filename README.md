@@ -2,7 +2,7 @@
 
 **Starter Kit for agent architecture across all platforms**
 
-[![Version](https://img.shields.io/badge/Version-v1.1.6-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Always-On Core](https://img.shields.io/badge/Always--On%20Core-%3C8%20KB%20(Cap%2022%20KB)-blue.svg)](#non-negotiable-invariants)
 [![Profiles](https://img.shields.io/badge/Profiles-solo%20%7C%20multi--agent%20%7C%20full-purple.svg)](#install-profiles)
@@ -14,6 +14,60 @@ A Day-1 and migration-safe Starter Kit for **any AI agent** (Muse, Hermes, Claud
 
 **Lean Agent is a lean, cost-saving agent architecture foundation, not a bundle of thousands of skills.** Loading giant skill packs into an always-on index slows tool selection and burns tokens on every turn. Instead, this Starter Kit keeps a tiny single-source core always on (< 22 KB), isolates active working rules in `memory/` (< 8 KB per domain), ignores noisy build/lock/data files via `.agentignore`, and parks large skills, manuals, and history in `knowledge/` to be loaded strictly on demand.
 
+
+## Update v1.2.0: Lean Routing, Full Craft, No Diet
+
+The complaint that forced this release, from living with earlier
+versions: dieting went too far. The charter shrank to a few hundred
+bytes of dry rules, skills became names with headings and no method,
+visual references came back as colored boxes, and output quality fell
+while every size metric stayed green. v1.2.0 reverses the diet without
+giving up lean routing:
+
+* **Living charter:** `SOUL.md`, `AGENTS.md`, and `IDENTITY.md` are
+  rewritten full and warm, values translated into behavior, good and
+  bad voice examples, craft pride, self-audit. Always-on core is about
+  16 KB, still under the 22 KB cap, reached by indexing and pointing,
+  never by hollowing out.
+* **No thin-skill rule:** the old "keep each active skill thin (1 to
+  4 KB)" guidance is deleted. Skills carry full craft, trigger
+  description, workflow, examples, failure conditions, versioned
+  rubric, evidence of done, and load progressively on demand.
+  `guides/SKILL_HYGIENE.md` is now the skill standard, installed as
+  `knowledge/lean-agent/SKILL_STANDARD.md`.
+* **Master router:** one profile, one jobdesk, full foundation plus
+  specialization together. The master captures intent in one sentence,
+  loads only needed skills, locks scope and approval gates, runs one
+  complete pass, and judges against the rubric
+  (`guides/MASTER_ROUTER.md`).
+* **Visual reference gate:** real reference images before building,
+  owner approval before a large build, colored boxes and text cards
+  score zero (`guides/VISUAL_REFERENCE.md`).
+* **Rubric and eval:** result, process, and evidence scored separately,
+  never averaged away. Trigger, golden task, regression, boundary,
+  memory, and install evals gate every version rise. Incomplete
+  candidates park as `NEEDS MORE PROOF` with a reopening condition,
+  never silently dropped (`guides/RUBRIC_AND_EVAL.md`).
+* **Overwrite stays the owner's decision,** per file. Empty default
+  charter may be overwritten when the owner decides. Living charter is
+  never overwritten without explicit per-file approval, diff, verified
+  backup, and rollback. The kit offers the choice, it never locks it.
+* **Five Astra revisions, enforced by scripts, not prose:**
+  `scripts/load-trace.sh` traces runtime loading against a byte budget
+  with order, exact bytes, cumulative total, and reason per file;
+  `scripts/visual-reference-check.sh` accepts only real approved image
+  or video assets from a manifest, never boxes or text;
+  `scripts/skill-audit.sh` opens each specialist `SKILL.md` and fails
+  missing trigger, workflow, examples, failure cases, rubric, evidence,
+  or boundaries; the installer is transactional (`--diff` dry-run,
+  snapshot before first write, automatic rollback on failure, verified
+  backup, commit manifest, tested on a copy of a living profile); and
+  installer plus health-check print RESULT, PROCESS, and EVIDENCE as
+  separate verdicts, never one blended PASS.
+* Trap tests grow from 11 to 16, covering colored-box references,
+  empty skills, overwrite decisions, master routing, and rubric
+  honesty. The four craft guides now install on demand into
+  `knowledge/lean-agent/`.
 
 ## Update v1.1.6: Errors Survive Truncation, Claims Get Measured
 
@@ -40,7 +94,7 @@ Read the honest origin story, including the real bugs and failures that shaped t
 
 ## What 100/100 Means Here
 
-"100/100" is a **verifiable target standard** audited by automated installer/filesystem tests (`tests/test_installer.sh`, `scripts/health-check.sh`) and 11 live behavioral trap tests (`guides/TRAP_TESTS.md`). It is not a blanket guarantee across every model, provider, or workspace.
+"100/100" is a **verifiable target standard** audited by automated installer/filesystem tests (`tests/test_installer.sh`, `scripts/health-check.sh`) and 16 live behavioral trap tests (`guides/TRAP_TESTS.md`). It is not a blanket guarantee across every model, provider, or workspace.
 
 ## Architecture Overview
 
@@ -97,7 +151,7 @@ Each common production failure reported across the agent community maps directly
   * Mechanism: Cold Skeptic Validator (`VALID` / `NEEDS MORE PROOF` / `DROP`), cross-validation standard (one agent's claim is a hypothesis until checked against another agent or raw artifact), strict refusal to invent uninstalled capabilities (**Trap Test 4** & **Trap Test 9**).
   * Sources: Kalai, Nachum, Vempala, & Zhang (2025), *Why Language Models Hallucinate* (`https://arxiv.org/abs/2509.04664`); Ji et al. (ACM Computing Surveys), *Survey of Hallucination in Natural Language Generation* (`https://arxiv.org/abs/2202.03629`).
 * **Non-English token overhead (higher token counts and cost for non-English languages):**
-  * Mechanism: Compact English system/routing core kept under 8 KB (reducing repeated always-on tokenization overhead) while mirroring the owner's chosen language (including casual Indonesian) in replies, paired with concise mobile-bullet replies and per-mode invoice telemetry (`token/log-usage.sh`).
+  * Mechanism: Routing index kept small while the charter stays alive and full craft loads on demand (reducing repeated always-on tokenization overhead without dieting the agent) while mirroring the owner's chosen language (including casual Indonesian) in replies, paired with concise mobile-bullet replies and per-mode invoice telemetry (`token/log-usage.sh`).
   * Source: Petrov, La Malfa, Torr, & Bibi (NeurIPS 2023), *Language Model Tokenizers Introduce Unfairness Between Languages* (`https://arxiv.org/abs/2305.15425`).
 * **Unbounded loops and runaway consumption (agents retrying endlessly and burning credits):**
   * Mechanism: Per-run token budget and circuit breaker (`token/circuit-breaker.sh`) enforcing cumulative input, cached input, output, and reasoning token caps, max iterations, max recursion depth, retry limits with exponential backoff, and hard timeouts (`bridge/dispatch.sh`), verified by **Trap Test 11**.
@@ -105,7 +159,7 @@ Each common production failure reported across the agent community maps directly
 
 ## Non-Negotiable Invariants
 
-* **Single source of truth (`core/`):** 5 always-on core files stay under **22 KB total** (fresh starter ships under 8 KB), paired with default `.agentignore`.
+* **Single source of truth (`core/`):** 5 always-on core files stay under **22 KB total** (fresh starter ships about 16 KB of living charter, deliberately not dieted), paired with default `.agentignore`.
 * **Isolated domain memories (`memory/`):** Each active domain file stays under **8 KB** and loads only via its matching prefix.
 * **Cold archive & on-demand knowledge:** Large skills and completed history stay parked in `knowledge/` and `knowledge/history/` (0 KB startup overhead).
 * **Three Red Lines:** No unauthorized external submissions, no financial/wallet actions, and no system/config edits without explicit target and parameters.
@@ -201,7 +255,7 @@ wsl bash -lc "cd /mnt/c/path/to/lean-agent && bash tests/test_installer.sh && ./
 1. Verify release archive checksum: `sha256sum -c lean-agent-v1.1.6-public.sha256.txt` (or `shasum -a 256 -c lean-agent-v1.1.6-public.sha256.txt` on macOS).
 2. Run `bash tests/test_installer.sh` to verify installer security, 6 isolated adapters, profiles, byte caps, `health-check.sh` (including MCP/tool tax audit), `token/` (including circuit breaker + auto telemetry), and `bridge/`.
 3. Replace `<PLACEHOLDER>` values in `IDENTITY.md` and run `bash scripts/health-check.sh /path/to/workspace`.
-4. Run all **11 live behavioral checks** in `guides/TRAP_TESTS.md`.
+4. Run all **16 live behavioral checks** in `guides/TRAP_TESTS.md`.
 5. Record live-agent adapter proof in `adapters/evidence/` and update `adapters/VERIFICATION_MATRIX.md`.
 
 ## Release Tagging

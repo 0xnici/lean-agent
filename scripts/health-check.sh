@@ -273,6 +273,11 @@ OPT_MODS=""
 [[ -z "$OPT_MODS" ]] && OPT_MODS=" none (solo)"
 log "[INFO] Optional modules installed:${OPT_MODS}"
 log "[INFO] Enforcement: agentignore=advisory router-policy=advisory installer-guards=enforced routing=advisory"
+# PASS is never one blended number: result, process, and evidence stay separate.
+if [[ "$STATUS_CODE" -eq 0 ]]; then VERDICT_RESULT="PASS"; elif [[ "$STATUS_CODE" -eq 2 ]]; then VERDICT_RESULT="WARN"; else VERDICT_RESULT="FAIL"; fi
+log "RESULT: ${VERDICT_RESULT} core=${CORE_TOTAL}/${ALWAYS_ON_CAP}B skills=${SKILL_TOTAL} mcp=${MCP_SERVERS}"
+log "PROCESS: health-check exit=${STATUS_CODE} (0 healthy, 2 warnings, 1 failures)"
+log "EVIDENCE: check lines above; no averaged score"
 
 if [[ "$JSON" -eq 1 ]]; then
   command -v python3 >/dev/null 2>&1 || { echo '{"schema_version":1,"healthy":false,"error":"python3 required for --json"}'; exit 1; }
@@ -299,6 +304,9 @@ print(json.dumps({
     "tool_schemas": int(os.environ["TOOL_SCHEMAS"]),
     "enforcement": {"agentignore": "advisory", "router_policy": "advisory",
                     "installer_guards": "enforced", "routing": "advisory"},
+    "verdict": {"result": "PASS" if code == 0 else ("WARN" if code == 2 else "FAIL"),
+                "process": f"health-check exit={code}",
+                "evidence": "checks array; no averaged score"},
     "checks": checks,
 }, ensure_ascii=False))
 PYEOF

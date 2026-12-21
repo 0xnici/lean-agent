@@ -22,6 +22,8 @@ ALLOW_HOME=0
 APPROVED_PROFILE_FILES=""
 FORCE_MEMORY=0
 DRY_RUN=0
+SHOW_DIFF=0
+SIMULATE_FAILURE_AFTER=""
 
 usage() {
   cat <<EOF
@@ -48,6 +50,8 @@ Options:
   --approve-overwrite <FILE>  Explicit per-file approval to overwrite one profile file, repeat per file
   --force-memory      Overwrite existing memory/*.md files (backed up first)
   --dry-run           Preview actions without modifying any files
+  --diff              Dry-run plus unified diff for existing differing files
+  --simulate-failure-after <stage>  Test transaction rollback (backup|core|guides)
   -v, --version       Print Starter Kit version and exit
   -h, --help          Show this help message
 EOF
@@ -97,6 +101,14 @@ while [[ $# -gt 0 ]]; do
     --dry-run)
       DRY_RUN=1
       shift
+      ;;
+    --diff)
+      DRY_RUN=1; SHOW_DIFF=1
+      shift
+      ;;
+    --simulate-failure-after)
+      [[ $# -ge 2 ]] || { echo "Error: --simulate-failure-after requires a stage." >&2; exit 1; }
+      SIMULATE_FAILURE_AFTER="$2"; shift 2
       ;;
     -v|--version)
       echo "lean-agent v${STARTER_VERSION}"
@@ -315,6 +327,24 @@ file_bytes() {
   wc -c < "$1" | tr -d ' '
 }
 
+print_diff() {
+  local src="$1" rel="$2" dst="${TARGET_DIR}/$2"
+  [[ "$SHOW_DIFF" -eq 1 ]] || return 0
+  if [[ -f "$dst" ]]; then
+    if cmp -s "$src" "$dst"; then echo "[diff] unchanged $rel";
+    else echo "[diff] $rel"; diff -u "$dst" "$src" | head -n 120 || true; fi
+  else
+    echo "[diff] create $rel ($(file_bytes "$src") B)"
+  fi
+}
+
+maybe_simulate_failure() {
+  if [[ -n "$SIMULATE_FAILURE_AFTER" && "$SIMULATE_FAILURE_AFTER" == "$1" ]]; then
+    echo "Error: simulated failure after stage: $1" >&2
+    return 1
+  fi
+}
+
 ALWAYS_ON_TARGETS=(
   "AGENTS.md"
   "MEMORY.md"
@@ -367,19 +397,81 @@ if [[ -f "${TARGET_DIR}/STATE.md" ]]; then
   fi
 fi
 
+# Transaction snapshot: every path this installer may touch is recorded
+# before the first write. On any failure, pre-existing files are restored
+# from the snapshot and files created by this run are removed.
+TX_CANDIDATES=("${ALWAYS_ON_TARGETS[@]}" "ROUTING.md" "STATE.md" ".agentignore" ".lean-agent-meta" "scripts/health-check.sh" "scripts/load-trace.sh" "scripts/skill-audit.sh" "scripts/visual-reference-check.sh" "knowledge/history/.gitkeep" "knowledge/lean-agent/MASTER_ROUTER.md" "knowledge/lean-agent/SKILL_STANDARD.md" "knowledge/lean-agent/VISUAL_REFERENCE.md" "knowledge/lean-agent/RUBRIC_AND_EVAL.md")
+[[ -n "$POINTER_DST" ]] && TX_CANDIDATES+=("$POINTER_DST")
+for f in "${DOMAIN_FILES[@]}"; do TX_CANDIDATES+=("memory/${f}"); done
+if [[ "$INSTALL_TOKEN" -eq 1 ]]; then
+  for f in TOKEN_OPTIMIZATION.md router-policy.example.yaml compress-output.sh log-usage.sh circuit-breaker.sh; do TX_CANDIDATES+=("token/${f}"); done
+fi
+if [[ "$INSTALL_BRIDGE" -eq 1 ]]; then
+  for f in BRIDGE_SOP.md RUNNERS.md SKILL.md TRACKER_TEMPLATE.md dispatch.sh; do TX_CANDIDATES+=("bridge/${f}"); done
+  for f in run-hermes-headless.sh run-claude-headless.sh run-codex-headless.sh run-generic-worker.sh; do TX_CANDIDATES+=("bridge/examples/${f}"); done
+fi
+TX_DIR=""; TX_ACTIVE=0
+transaction_begin() {
+  [[ "$DRY_RUN" -eq 1 ]] && return 0
+  mkdir -p "$TARGET_DIR"
+  TX_DIR="${TARGET_DIR}/.lean-agent-tx.$$"
+  rm -rf "$TX_DIR"; mkdir -p "$TX_DIR/files"
+  : > "$TX_DIR/manifest.tsv"
+  local rel
+  for rel in "${TX_CANDIDATES[@]}"; do
+    if [[ -f "${TARGET_DIR}/${rel}" ]]; then
+      mkdir -p "$TX_DIR/files/$(dirname "$rel")"
+      cp -p "${TARGET_DIR}/${rel}" "$TX_DIR/files/${rel}"
+      printf 'existed\t%s\t%s\n' "$rel" "$(hash_file "${TARGET_DIR}/${rel}")" >> "$TX_DIR/manifest.tsv"
+    else
+      printf 'created\t%s\t-\n' "$rel" >> "$TX_DIR/manifest.tsv"
+    fi
+  done
+  TX_ACTIVE=1
+  trap transaction_rollback ERR INT TERM
+}
+transaction_rollback() {
+  local code=$?
+  trap - ERR INT TERM
+  if [[ "$TX_ACTIVE" -eq 1 && -n "$TX_DIR" && -f "$TX_DIR/manifest.tsv" ]]; then
+    echo "[rollback] Install failed; restoring pre-install state." >&2
+    local kind rel hash
+    while IFS=$'\t' read -r kind rel hash; do
+      if [[ "$kind" == "existed" ]]; then
+        mkdir -p "${TARGET_DIR}/$(dirname "$rel")"
+        cp -p "$TX_DIR/files/${rel}" "${TARGET_DIR}/${rel}"
+      else
+        rm -f "${TARGET_DIR}/${rel}"
+      fi
+    done < "$TX_DIR/manifest.tsv"
+    rm -rf "$TX_DIR"
+    echo "[rollback] Pre-install state restored." >&2
+  fi
+  exit "$code"
+}
+transaction_commit() {
+  [[ "$TX_ACTIVE" -eq 1 ]] || return 0
+  trap - ERR INT TERM
+  mkdir -p "${TARGET_DIR}/archive"
+  cp "$TX_DIR/manifest.tsv" "${TARGET_DIR}/archive/lean-agent-transaction-${TIMESTAMP}.tsv"
+  rm -rf "$TX_DIR"; TX_ACTIVE=0
+  echo "[transaction] Committed. Manifest: archive/lean-agent-transaction-${TIMESTAMP}.tsv"
+}
+transaction_begin
+
 # 1. Prepare target directories (only selected modules)
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "[dry-run] Would ensure directories: memory/, knowledge/history/, scripts/"
   [[ "$INSTALL_TOKEN" -eq 1 ]] && echo "[dry-run] Would install optional module: token/"
   [[ "$INSTALL_BRIDGE" -eq 1 ]] && echo "[dry-run] Would install optional module: bridge/ and bridge/examples/"
 else
-  mkdir -p "${TARGET_DIR}/memory" "${TARGET_DIR}/knowledge/history" "${TARGET_DIR}/scripts"
+  mkdir -p "${TARGET_DIR}/memory" "${TARGET_DIR}/knowledge/history" "${TARGET_DIR}/knowledge/lean-agent" "${TARGET_DIR}/scripts"
   [[ "$INSTALL_TOKEN" -eq 1 ]] && mkdir -p "${TARGET_DIR}/token"
   [[ "$INSTALL_BRIDGE" -eq 1 ]] && mkdir -p "${TARGET_DIR}/bridge/examples"
 fi
 
 # 2. Mandatory SHA-256 backup of any existing target files
-BACKUP_LIST=("${ALWAYS_ON_TARGETS[@]}" "ROUTING.md" "STATE.md" ".agentignore" "scripts/health-check.sh")
+BACKUP_LIST=("${TX_CANDIDATES[@]}")
 if [[ -n "$POINTER_DST" ]]; then
   BACKUP_LIST+=("${POINTER_DST}")
 fi
@@ -424,10 +516,12 @@ else
   echo "[backup] Fresh target workspace detected; no backup required."
 fi
 
+maybe_simulate_failure backup
+
 # 3. Install shared core files & default .agentignore
 for f in "AGENTS.md" "MEMORY.md" "SOUL.md" "IDENTITY.md" "ROUTING.md" ".agentignore"; do
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    echo "[dry-run] Would copy core/${f} -> ${TARGET_DIR}/${f}"
+    echo "[dry-run] Would copy core/${f} -> ${TARGET_DIR}/${f}"; print_diff "${SCRIPT_DIR}/core/${f}" "$f"
   else
     guard_no_symlink_escape "${TARGET_DIR}/${f}"
 
@@ -436,12 +530,14 @@ for f in "AGENTS.md" "MEMORY.md" "SOUL.md" "IDENTITY.md" "ROUTING.md" ".agentign
 done
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[dry-run] Would copy core/PREFERENCES.md -> ${TARGET_DIR}/${PREF_TARGET_NAME}"
+  echo "[dry-run] Would copy core/PREFERENCES.md -> ${TARGET_DIR}/${PREF_TARGET_NAME}"; print_diff "${SCRIPT_DIR}/core/PREFERENCES.md" "$PREF_TARGET_NAME"
 else
   guard_no_symlink_escape "${TARGET_DIR}/${PREF_TARGET_NAME}"
 
   cp "${SCRIPT_DIR}/core/PREFERENCES.md" "${TARGET_DIR}/${PREF_TARGET_NAME}"
 fi
+
+maybe_simulate_failure core
 
 # 4. Install thin pointer ONLY for the single selected adapter (if any)
 if [[ -n "$POINTER_SRC" && -n "$POINTER_DST" ]]; then
@@ -490,12 +586,15 @@ done
 
 # 7. Install health-check script, cold archive marker & workspace metadata
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[dry-run] Would install scripts/health-check.sh and knowledge/history/.gitkeep"
+  echo "[dry-run] Would install scripts/health-check.sh, load-trace.sh, skill-audit.sh, visual-reference-check.sh and knowledge/history/.gitkeep"
 else
   guard_no_symlink_escape "${TARGET_DIR}/scripts/health-check.sh"
 
   cp "${SCRIPT_DIR}/scripts/health-check.sh" "${TARGET_DIR}/scripts/health-check.sh"
-  chmod +x "${TARGET_DIR}/scripts/health-check.sh"
+  cp "${SCRIPT_DIR}/scripts/load-trace.sh" "${TARGET_DIR}/scripts/load-trace.sh"
+  cp "${SCRIPT_DIR}/scripts/skill-audit.sh" "${TARGET_DIR}/scripts/skill-audit.sh"
+  cp "${SCRIPT_DIR}/scripts/visual-reference-check.sh" "${TARGET_DIR}/scripts/visual-reference-check.sh"
+  chmod +x "${TARGET_DIR}/scripts/health-check.sh" "${TARGET_DIR}/scripts/load-trace.sh" "${TARGET_DIR}/scripts/skill-audit.sh" "${TARGET_DIR}/scripts/visual-reference-check.sh"
   touch "${TARGET_DIR}/knowledge/history/.gitkeep"
   guard_no_symlink_escape "${TARGET_DIR}/.lean-agent-meta"
   cat > "${TARGET_DIR}/.lean-agent-meta.tmp.$$" <<META
@@ -510,6 +609,21 @@ BRIDGE_MODULE="${INSTALL_BRIDGE}"
 META
   mv "${TARGET_DIR}/.lean-agent-meta.tmp.$$" "${TARGET_DIR}/.lean-agent-meta"
 fi
+
+# 7b. Install craft guides on demand (full skill standard, master router,
+# visual reference gate, rubric and eval). Knowledge, never always-on.
+for gf in "MASTER_ROUTER.md" "SKILL_HYGIENE.md" "VISUAL_REFERENCE.md" "RUBRIC_AND_EVAL.md"; do
+  dst="knowledge/lean-agent/${gf}"
+  if [[ "$gf" == "SKILL_HYGIENE.md" ]]; then dst="knowledge/lean-agent/SKILL_STANDARD.md"; fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[dry-run] Would copy guides/${gf} -> ${TARGET_DIR}/${dst}"; print_diff "${SCRIPT_DIR}/guides/${gf}" "$dst"
+  else
+    guard_no_symlink_escape "${TARGET_DIR}/${dst}"
+    cp "${SCRIPT_DIR}/guides/${gf}" "${TARGET_DIR}/${dst}"
+  fi
+done
+
+maybe_simulate_failure guides
 
 # 8. Install optional modules ONLY when selected
 if [[ "$INSTALL_TOKEN" -eq 1 ]]; then
@@ -551,6 +665,8 @@ if [[ "$INSTALL_BRIDGE" -eq 1 ]]; then
   fi
 fi
 
+transaction_commit
+
 # 9. Verification report
 echo ""
 if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -570,7 +686,10 @@ else
     printf "  %-28s %6d B (thin adapter pointer)\n" "${POINTER_DST}" "$(file_bytes "${TARGET_DIR}/${POINTER_DST}")"
   fi
   echo ""
+  echo "RESULT: installed files listed above"
+  echo "PROCESS: transaction committed; overwrite approvals honored"
+  echo "EVIDENCE: archive/lean-agent-transaction-${TIMESTAMP}.tsv plus health-check output"
   echo "Next steps:"
   echo "  2. Run: bash ${TARGET_DIR}/scripts/health-check.sh ${TARGET_DIR}"
-  echo "  3. Run all 11 verification checks in guides/TRAP_TESTS.md."
+  echo "  3. Run all 16 verification checks in guides/TRAP_TESTS.md."
 fi
